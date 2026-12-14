@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fffaf6"><title>会員登録・ログイン | mingle</title>
+<link rel="stylesheet" href="./styles.css"><style>
+.account-wrap{max-width:500px;margin:48px auto 80px}.auth-box{background:#fff;border:1px solid #ece6e1;border-radius:24px;padding:30px;box-shadow:0 12px 34px #4b35220b}
+.auth-box h1{font-size:25px;margin:0 0 8px}.auth-box p{font-size:13px;color:#758083;line-height:1.8}.auth-tabs{display:flex;background:#faf6f3;border-radius:12px;padding:5px;margin:20px 0}.auth-tabs button{flex:1;border:0;background:transparent;color:#786f6b;padding:11px;border-radius:10px;font-weight:750}.auth-tabs button.selected{background:#fff;color:#d96560;box-shadow:0 2px 9px #0000000b}.auth-actions{display:grid;gap:13px}.auth-actions button{width:100%}.notice{padding:13px 15px;border-radius:12px;background:#f7f4f1;font-size:13px;line-height:1.7;color:#52605e;margin-top:16px;white-space:pre-wrap}.notice.error{background:#fff0ed;color:#ab4844}.notice.success{background:#e2f2ec;color:#2e6256}.back{display:inline-block;margin-bottom:18px;color:#a75b55;text-decoration:none;font-weight:700;font-size:14px}.subtle{font-size:12px;color:#81908c}.account-data{display:grid;gap:12px;margin:20px 0}.datum{border-bottom:1px solid #eee9e5;padding:0 0 12px}.datum span{display:block;color:#89908f;font-size:12px;margin-bottom:5px}.datum strong{font-size:14px;overflow-wrap:anywhere}#busy{font-size:13px;color:#758083;margin-top:12px}
+</style></head>
+<body><header class="topbar"><div class="shell nav"><div class="logo"><span class="logo-mark">♥</span>mingle<span style="color:#e76e67">.</span></div><a class="pill" href="./index.html" style="text-decoration:none;color:#303536">イベントを見る</a></div></header>
+<main class="shell"><div class="account-wrap"><a class="back" href="./index.html">← トップページに戻る</a>
+<section class="auth-box" id="signedOut"><span class="eyebrow">WELCOME TO MINGLE</span><h1>はじめまして、mingleへ 🌷</h1><p>アカウントを作って、友達との新しい出会いを楽しもう。</p>
+<div class="auth-tabs" role="tablist"><button id="tabLogin" type="button" class="selected" aria-selected="true">ログイン</button><button id="tabSignup" type="button" aria-selected="false">新規登録</button></div>
+<form id="authForm" class="form-grid"><label class="field">メールアドレス<input type="email" id="email" autocomplete="email" required placeholder="example@email.com" maxlength="254"></label>
+<label class="field">パスワード<input type="password" id="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="8文字以上"></label>
+<div class="auth-actions"><button class="primary" type="submit" id="submitAuth">ログイン</button></div></form>
+<p class="subtle">メールでの新規登録には、確認メールが届く場合があります。予約・決済・本人確認はまだ利用できません。</p></section>
+<section class="auth-box hidden" id="signedIn"><span class="eyebrow">MY ACCOUNT</span><h1>マイページ 🌼</h1><p>ログインできました。プロフィール情報は本人のみ閲覧できます。</p>
+<div id="accountData" class="account-data"><p>データを読み込み中...</p></div><button class="pill" type="button" id="signOut">ログアウト</button></section>
+<p id="busy" role="status" aria-live="polite"></p><div id="authMessage" class="notice hidden" role="status" aria-live="polite"></div>
+<p class="note">※ 開発中のサービスです。個人情報や本人確認書類の登録は、正式な運用準備が完了するまで行わないでください。</p></div></main>
+<footer>© 2026 mingle.</footer><script type="module" src="./auth.js"></script></body></html>
