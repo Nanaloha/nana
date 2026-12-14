@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>運営ダッシュボード | mingle</title>
+<link rel="stylesheet" href="./styles.css">
+<style>
+.admin-container{max-width:920px;margin:42px auto 90px}
+.dashboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:24px 0}
+.metric{background:#fff;border:1px solid #ece6e1;border-radius:20px;padding:25px}
+.metric strong{display:block;font-size:34px;margin-top:13px;color:#dc736b}
+.metric span{font-size:13px;color:#667273;font-weight:650}
+.info{background:#fff4ef;padding:18px;border-radius:14px;font-size:13px;line-height:1.8}
+@media(max-width:650px){.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="shell nav"><div class="logo"><span class="logo-mark">♥</span>mingle<span style="color:#e76e67">.</span></div><a href="./index.html" class="pill" style="color:#333;text-decoration:none">サイトに戻る</a></div></header>
+<main class="shell"><div class="admin-container">
+<span class="eyebrow">OPERATIONS</span>
+<h1>運営ダッシュボード</h1>
+<p style="color:#758083">管理者だけが確認できる運営状況の集計ページです。</p>
+<div id="adminStatus" class="info" role="status" aria-live="polite">アクセス権限を確認しています…</div>
+<div id="adminMetrics" class="dashboard-grid hidden" aria-live="polite"></div>
+<div class="panel"><h3>管理画面について</h3><p>この画面は集計情報の閲覧専用です。イベント公開、決済処理、本人確認の承認機能はまだありません。</p><p>管理者権限はブラウザから設定できません。運営者が安全な方法で登録したアカウントにのみ付与されます。</p></div>
+</div></main>
+<footer>© 2026 mingle.</footer>
+<script type="module" src="./admin.js"></script>
+</body></html>
