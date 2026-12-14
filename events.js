@@ -1,0 +1,207 @@
+import { supabase } from "./supabase-client.js";
+
+const $ = (id) => document.getElementById(id);
+const fmtDate = (iso) => {
+  if (!iso) return "日付未設定";
+  return new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo", year: "numeric", month: "long", day: "numeric",
+    weekday: "short", hour: "2-digit", minute: "2-digit"
+  }).format(new Date(iso));
+};
+const text = (tag, value, cls = "") => {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  el.textContent = value;
+  return el;
+};
+function status(message) {
+  const root = $("liveEvents");
+  root.replaceChildren();
+  root.append(text("div", message, "empty"));
+}
+function report(message) {
+  const root = $("bookingList");
+  root.replaceChildren();
+  root.append(text("div", message, "empty"));
+}
+let eventData = [];
+let areaFilter = "all";
+function eventCard(e) {
+  const course = e.restaurant_courses;
+  const venue = course?.restaurants;
+  const card = text("article", "", "card");
+  const cover = text("div", "", "card-img img2");
+  cover.append(text("span", "受付リクエスト", "tag"), text("span", "🥂"));
+  const body = text("div", "", "card-body");
+  body.append(text("h3", venue?.name || "会場調整中"));
+  body.append(text("p", "📍 " + (venue?.address || "会場未定"), "meta"));
+  body.append(text("p", "🗓️ " + fmtDate(e.starts_at), "meta"));
+  body.append(text("p", "参加年齢目安：男性 " + e.male_age_bracket + " / 女性 " + e.female_age_bracket, "meta"));
+  body.append(text("p", course?.course_name || "コース情報未定", "meta"));
+  const bottom = text("div", "", "card-bottom");
+  bottom.append(text("div", typeof course?.price_yen === "number" ? "飲食コース参考価格 ¥" + course.price_yen.toLocaleString("ja-JP") : "価格未定", "price"));
+  const btn = text("button", "参加を申し込む", "small-btn");
+  btn.type = "button";
+  btn.addEventListener("click", () => openRequest(card, e));
+  bottom.append(btn);
+  body.append(bottom);
+  card.append(cover, body);
+  return card;
+}
+async function openRequest(card, event) {
+  const previous = card.querySelector(".application");
+  if (previous) { previous.remove(); return; }
+  const form = document.createElement("form");
+  form.className = "application";
+  form.style.padding = "20px";
+  form.style.borderTop = "1px solid #ece6e1";
+  form.append(text("strong", "参加リクエスト（予約未確定）"));
+  form.append(text("p", "全員が参加したグループの代表者だけが申し込めます。決済はまだ行われません。", "meta"));
+  const select = document.createElement("select");
+  select.required = true;
+  select.style.width = "100%";
+  select.style.padding = "12px";
+  select.style.borderRadius = "12px";
+  select.style.border = "1px solid #ece6e1";
+  select.append(new Option("申し込むグループを選択", ""));
+  const detail = text("p", "", "meta");
+  const button = text("button", "リクエストを送信", "primary");
+  button.type = "submit";
+  button.disabled = true;
+  form.append(select);
+  if (event.allow_alternate_headcount) {
+    const flags = [
+      ["consent_2v2", "2対2での開催に同意する"],
+      ["consent_2v3", "2対3での開催に同意する"],
+      ["consent_3v2", "3対2での開催に同意する"]
+    ];
+    form.append(text("p", "人数変更での開催を許可する場合だけチェックしてください（任意）", "meta"));
+    for (const [name, label] of flags) {
+      const wrap = document.createElement("label");
+      wrap.style.display = "block";
+      wrap.style.margin = "9px 0";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = name;
+      wrap.append(input, document.createTextNode(" " + label));
+      form.append(wrap);
+    }
+  }
+  form.append(button, detail);
+  card.append(form);
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      detail.append(text("span", "申し込むにはログインが必要です。"));
+      const link = document.createElement("a");
+      link.href = "./account.html";
+      link.textContent = " ログイン・会員登録へ";
+      detail.append(link);
+      return;
+    }
+    const { data: groups, error } = await supabase.from("friend_groups")
+      .select("id,group_name,desired_size")
+      .eq("representative_user_id", user.id);
+    if (error) throw error;
+    if (!groups?.length) {
+      detail.textContent = "グループを作成し、友達が参加してから申し込んでください。";
+      return;
+    }
+    groups.forEach(group => select.add(new Option(group.group_name + "（" + group.desired_size + "人）", group.id)));
+    button.disabled = false;
+  } catch (err) {
+    detail.textContent = "グループを取得できませんでした。";
+    console.error("Load booking form failed:", err?.message);
+    return;
+  }
+  form.addEventListener("submit", async (submitEvent) => {
+    submitEvent.preventDefault();
+    if (!select.value) { detail.textContent = "グループを選択してください。"; return; }
+    button.disabled = true;
+    try {
+      const { error } = await supabase.rpc("request_event_booking", {
+        p_event_id: event.id, p_group_id: select.value,
+        p_consent_2v2: !!form.elements.namedItem("consent_2v2")?.checked,
+        p_consent_2v3: !!form.elements.namedItem("consent_2v3")?.checked,
+        p_consent_3v2: !!form.elements.namedItem("consent_3v2")?.checked
+      });
+      if (error) throw error;
+      detail.textContent = "リクエストを受け付けました。まだ予約は確定していません。「予約一覧」で確認できます。";
+      button.textContent = "受付済み";
+      await refreshBookings();
+    } catch (err) {
+      detail.textContent = err?.message || "申し込みに失敗しました。";
+      button.disabled = false;
+    }
+  });
+}
+function renderEvents() {
+  const root = $("liveEvents");
+  root.replaceChildren();
+  const matches = eventData.filter(e => {
+    if (areaFilter === "all") return true;
+    const venue = e.restaurant_courses?.restaurants;
+    return (venue?.address || "").includes(areaFilter);
+  });
+  if (!matches.length) {
+    status(eventData.length ? "選択したエリアには現在募集がありません。" : "現在、募集中のイベントはありません。運営が日程と会場を登録すると、ここに表示されます。");
+    return;
+  }
+  matches.forEach(e => root.append(eventCard(e)));
+}
+async function refreshEvents() {
+  status("募集中のイベントを取得しています...");
+  try {
+    const { data, error } = await supabase.from("events")
+      .select("id,starts_at,recruitment_deadline,male_age_bracket,female_age_bracket,allow_alternate_headcount,restaurant_courses(course_name,price_yen,restaurants(name,address,is_active))")
+      .eq("status", "recruiting")
+      .gt("starts_at", new Date().toISOString())
+      .gt("recruitment_deadline", new Date().toISOString())
+      .order("starts_at", { ascending: true })
+      .limit(30);
+    if (error) throw error;
+    eventData = (data || []).filter(e => e.restaurant_courses?.restaurants?.is_active === true);
+    renderEvents();
+  } catch (err) {
+    status("イベントの取得に失敗しました。ページを再読み込みしてください。");
+    console.error("Event read failed:", err?.message);
+  }
+}
+async function refreshBookings() {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { report("申し込み履歴を見るにはログインが必要です。"); return; }
+    const { data, error } = await supabase.from("bookings")
+      .select("id,event_id,status,applied_at")
+      .eq("user_id", user.id)
+      .order("applied_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    const root = $("bookingList");
+    root.replaceChildren();
+    root.className = data?.length ? "" : "empty";
+    if (!data?.length) { root.textContent = "まだ参加申し込みはありません。"; return; }
+    for (const item of data) {
+      const row = text("article", "", "list-card");
+      row.append(text("strong", "参加リクエスト " + (item.status === "requested" ? "受付中" : item.status || "確認中")));
+      row.append(text("p", "申込日時：" + fmtDate(item.applied_at), "meta"));
+      row.append(text("p", "申込番号：" + item.id, "meta"));
+      row.append(text("p", "※ 決済や開催は未確定です。運営からの案内をお待ちください。", "meta"));
+      root.append(row);
+    }
+  } catch (err) {
+    report("申し込み情報を取得できませんでした。");
+    console.error("Booking read failed:", err?.message);
+  }
+}
+document.querySelectorAll("[data-area]").forEach(button => button.addEventListener("click", () => {
+  areaFilter = button.dataset.area;
+  renderEvents();
+}));
+document.getElementById("resetFilters")?.addEventListener("click", () => {
+  areaFilter = "all"; renderEvents();
+});
+window.addEventListener("mingle:bookings", refreshBookings);
+supabase.auth.onAuthStateChange(() => setTimeout(refreshBookings, 0));
+refreshEvents();
+refreshBookings();
