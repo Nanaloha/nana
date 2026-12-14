@@ -1,5 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
-const supabase = createClient("https://sqnkxbdmvrbqtjvvpeld.supabase.co", "sb_publishable_nq6AgR11AJ-h-aXCd5Nn9A_-DbYa8B5", {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+import { supabase } from "./supabase-client.js";
 const $=id=>document.getElementById(id);
 let mode="login";
 function notice(message,kind=""){const n=$("authMessage");n.textContent=message;n.className="notice "+kind}
