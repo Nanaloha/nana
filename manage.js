@@ -99,5 +99,20 @@ async function refreshBookings(){
  });
  root.replaceChildren(table(["申込番号","グループ","申込日時","審査状態","変更"],rows));
 }
-$("reload").addEventListener("click",()=>Promise.all([refreshEvents(),refreshBookings()]));
-(async()=>{if(!await requireStaff())return;await catalogs();await Promise.all([refreshEvents(),refreshBookings()]);})().catch(err=>{$("gate").textContent="読み込みに失敗しました: "+err.message;});
+async function refreshAudit(){
+ const root=$("auditList");root.textContent="履歴を取得しています…";
+ const {data,error}=await supabase.from("admin_audit_log")
+   .select("created_at,action,entity_type,entity_id,details")
+   .order("created_at",{ascending:false}).limit(50);
+ if(error){root.textContent="履歴の取得に失敗しました。";return;}
+ if(!data?.length){root.textContent="運営操作の履歴はまだありません。";return;}
+ const rows=data.map(item=>[
+  dt(item.created_at),
+  item.entity_type==="events"?"イベント":item.entity_type==="bookings"?"申し込み":item.entity_type,
+  item.entity_id?.slice(0,8)||"—",
+  (item.details?.before??"—")+" → "+(item.details?.after??"—")
+ ]);
+ root.replaceChildren(table(["日時","対象","識別子","変更内容"],rows));
+}
+$("reload").addEventListener("click",()=>Promise.all([refreshEvents(),refreshBookings(),refreshAudit()]));
+(async()=>{if(!await requireStaff())return;await catalogs();await Promise.all([refreshEvents(),refreshBookings(),refreshAudit()]);})().catch(err=>{$("gate").textContent="読み込みに失敗しました: "+err.message;});
