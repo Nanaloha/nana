@@ -26,6 +26,7 @@ async function loadDashboard(){
     card.append(heading,number);root.append(card);
   }
   root.classList.remove("hidden");
+  document.getElementById("manageLink")?.classList.remove("hidden");
   status.classList.add("hidden");
 }
 loadDashboard().catch(()=>{status.textContent="通信エラーが発生しました。ページを再読み込みしてください。"});
