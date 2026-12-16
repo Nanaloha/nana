@@ -1,7 +1,39 @@
-# 合コンサービス — Web MVP
+# mingle — 合コンサービス（開発版）
 
-Next.js-based member registration, friend groups, event discovery and bookings will be developed here.
+友達グループで合コンイベントに参加申し込みできるWebアプリです。フロントエンドは **HTML/CSS/JavaScript**、ログインとデータ保存には Supabase、配信には Vercel を利用しています。
 
-## Status
+## 現時点の機能
+- メールアドレスによる会員登録・ログイン（メール認証のURL設定と実ユーザーテストが必要）
+- 友達グループ作成、招待コード・招待リンク、招待での参加
+- 募集中イベント一覧、グループ単位の参加リクエスト、本人の申込履歴
+- 運営者限定の飲食店・コース・イベント登録、状態変更、申し込みの審査
+- 運営操作（イベント・申し込みの状態変更）の履歴
 
-Initial frontend prototype in progress. Supabase backend already exists separately. Do not use production personal information for testing.
+## 安全上の注意
+**本サービスは開発段階です。** 現在の参加リクエストは予約確定・課金を意味しません。決済、本人確認、利用規約、プライバシーポリシー、キャンセル・返金運用、通知、マッチング確定処理、実際の参加者でのE2Eテストは正式公開前の必須作業です。
+
+## 最初の運営者アカウントを設定する手順
+
+1. アプリの `account.html` から運営者本人が自分のメールアドレスで登録する。
+2. Supabase の **Authentication → URL Configuration** で Site URL と Redirect URL に利用する Vercel 本番ドメインを正しく登録し、メール確認リンクを検証する。
+3. 信頼できる管理者が Supabase Dashboard の SQL Editor から、**本人のメールアドレスを確認した上で** `auth.users` の該当アカウントにだけ `public.staff_users` の owner ロールを付与する。登録先メールを確認せず「最初のユーザー」「最新のユーザー」に自動付与してはいけません。
+4. `admin.html` と `manage.html` にログインして、運営者専用画面が表示できるか検証する。
+5. 別の一般会員でログインし、運営画面・他人のグループ・予約情報が閲覧できないことを確認する。
+
+`staff_users` の INSERT はクライアント権限では禁止されています。運営者の昇格APIは作らないでください。
+
+### メールURL設定
+[Supabase Auth URL Configuration](https://supabase.com/dashboard/project/sqnkxbdmvrbqtjvvpeld/auth/url-configuration) の Redirect URLs に公開しているサイトの `/account.html` の完全なURLを登録してください。プレビュー用のドメインについては公開対象を限定してください。
+
+## E2Eテスト（正式公開前に必須）
+- メール確認→ログイン→ログアウト
+- Aが2人グループを作成 → Bが招待URLで参加 → 定員超過を拒否
+- Aが実際に募集しているイベントに申し込む → 申込履歴が本人だけ見える → 重複申し込み拒否
+- スタッフが審査状態を更新 → 運営操作ログが保存される
+- 一般会員はスタッフ登録・イベント作成・他人の申込み情報へのアクセスが不可
+- 決済や予約確定は本番相当のテストを完了するまで無効のまま維持
+
+## 開発時の重要事項
+- ブラウザには Supabase **publishable** キーのみを使用する。service_role/secret key は絶対に配信しない。
+- 公開スキーマのテーブルは RLS を有効にし、スタッフアクセスも明示的なロールによって制御する。
+- 運営者の実アカウントやテストデータは本人確認なしに推測して作成しない。
