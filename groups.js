@@ -18,7 +18,7 @@ function inviteLink(code) {
   url.searchParams.set("invite", code);
   return url.href;
 }
-function entry(group, userId) {
+function entry(group, userId, stats) {
   const node = document.createElement("div");
   node.className = "list-card";
   const title = document.createElement("strong");
@@ -28,6 +28,31 @@ function entry(group, userId) {
   desc.textContent = "参加予定人数：" + (group.desired_size || "-") + "人 / " +
     (group.representative_user_id === userId ? "あなたが代表者" : "参加メンバー");
   node.append(title, desc);
+  if (stats) {
+    const count = Number(stats.count) || 0;
+    const capacity = Number(group.desired_size) || 2;
+    const status = document.createElement("p");
+    status.className = "meta";
+    status.style.fontWeight = "700";
+    status.textContent = "現在の参加人数：" + count + " / " + capacity + "人" + (count >= capacity ? " 🎉 満員" : "（あと" + (capacity - count) + "人）");
+    const memberTitle = document.createElement("p");
+    memberTitle.className = "meta";
+    memberTitle.textContent = "参加メンバー";
+    memberTitle.style.marginBottom = "4px";
+    const members = document.createElement("ul");
+    members.className = "group-member-list";
+    for (const member of (Array.isArray(stats.members) ? stats.members : [])) {
+      const item = document.createElement("li");
+      item.textContent = (member.label || "参加メンバー") + (member.is_self ? "（あなた）" : "");
+      members.append(item);
+    }
+    node.append(status, memberTitle, members);
+  } else {
+    const hint = document.createElement("p");
+    hint.className = "meta";
+    hint.textContent = "参加人数を取得できませんでした。画面を更新してね。";
+    node.append(hint);
+  }
   if (group.invite_code) {
     const button = document.createElement("button");
     button.type = "button";
@@ -69,7 +94,12 @@ async function refreshGroups() {
     list.replaceChildren();
     list.className = data?.length ? "" : "empty";
     if (!data?.length) { list.textContent = "まだグループはありません"; return; }
-    data.forEach((group) => list.appendChild(entry(group, user.id)));
+    const { data: memberStatus, error: memberError } = await supabase.rpc("my_group_members");
+    if (memberError) console.error("Group member status failed:", memberError.message);
+    const memberByGroup = new Map(
+      (Array.isArray(memberStatus) ? memberStatus : []).map(s => [s.group_id, s])
+    );
+    data.forEach((group) => list.appendChild(entry(group, user.id, memberByGroup.get(group.id))));
   } catch (error) {
     message("グループを読み込めませんでした。もう一度お試しください。");
     console.error("Group fetch failed:", error?.message);
