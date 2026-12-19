@@ -29,6 +29,21 @@ function entry(group, userId, stats) {
     (group.representative_user_id === userId ? "あなたが代表者" : "参加メンバー");
   node.append(title, desc);
   if (stats) {
+    const n=Math.min(Number(stats.count)||0,Number(group.desired_size)||2);
+    const total=Number(group.desired_size)||2;
+    const track=document.createElement("div");
+    track.className="group-progress";
+    track.setAttribute("role","progressbar");
+    track.setAttribute("aria-label","参加人数");
+    track.setAttribute("aria-valuemin","0");
+    track.setAttribute("aria-valuemax",String(total));
+    track.setAttribute("aria-valuenow",String(n));
+    const fill=document.createElement("span");
+    fill.style.width=(n/total*100)+"%";
+    track.append(fill);
+    node.append(track);
+  }
+  if (stats) {
     const count = Number(stats.count) || 0;
     const capacity = Number(group.desired_size) || 2;
     const status = document.createElement("p");
