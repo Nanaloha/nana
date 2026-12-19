@@ -153,6 +153,7 @@ $("joinForm").addEventListener("submit", async (e) => {
     setJoinMessage(error?.message || "参加できませんでした。コードと定員を確認してください。");
   } finally { button.disabled = false; }
 });
+$("refreshGroups").addEventListener("click", refreshGroups);
 window.addEventListener("mingle:groups", refreshGroups);
 supabase.auth.onAuthStateChange(() => setTimeout(refreshGroups, 0));
 refreshGroups();
