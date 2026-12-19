@@ -206,6 +206,40 @@ async function refreshBookings() {
     console.error("Booking read failed:", err?.message);
   }
 }
+async function refreshTestStatus() {
+ const root = $("testBookingStatus");
+ if (!root) return;
+ root.textContent = "テスト申し込みを読み込んでいます…";
+ try {
+  const {data:{user},error:authError} = await supabase.auth.getUser();
+  if (authError || !user) {root.textContent="テスト申し込みを見るにはログインしてください。";return;}
+  const {data,error} = await supabase.from("test_booking_requests")
+   .select("id,group_id,status,created_at")
+   .order("created_at",{ascending:false}).limit(50);
+  if (error) throw error;
+  root.replaceChildren();
+  if (!data?.length) {root.append(text("p","まだテスト申し込みはありません。","meta"));return;}
+  const {data:groups, error:groupError} = await supabase.from("friend_groups").select("id,group_name");
+  if (groupError) throw groupError;
+  const names = new Map((groups||[]).map(g=>[g.id,g.group_name]));
+  const labels={requested:"受付済み",reviewing:"運営が確認中",declined:"受付不可"};
+  for (const item of data) {
+    const row = text("article","","list-card");
+    row.append(text("strong","🧪 "+(labels[item.status]||"状況確認中")));
+    row.append(text("p","グループ："+(names.get(item.group_id)||"参加グループ"),"meta"));
+    row.append(text("p","テスト申込日時："+fmtDate(item.created_at),"meta"));
+    row.append(text("p","※ これは動作確認用の記録です。イベントの予約・決済・参加権は発生しません。","meta"));
+    root.append(row);
+  }
+ } catch (err) {
+  root.textContent="テスト申し込みを読み込めませんでした。再読み込みしてください。";
+  console.error("Test booking status read failed:",err?.message);
+ }
+}
+$("refreshTestStatus")?.addEventListener("click",refreshTestStatus);
+window.addEventListener("mingle:bookings",refreshTestStatus);
+supabase.auth.onAuthStateChange(()=>setTimeout(refreshTestStatus,0));
+refreshTestStatus();
 document.querySelectorAll("[data-area]").forEach(button => button.addEventListener("click", () => {
   areaFilter = button.dataset.area;
   renderEvents();
