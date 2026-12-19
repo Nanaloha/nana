@@ -114,5 +114,58 @@ async function refreshAudit(){
  ]);
  root.replaceChildren(table(["日時","対象","識別子","変更内容"],rows));
 }
-$("reload").addEventListener("click",()=>Promise.all([refreshEvents(),refreshBookings(),refreshAudit()]));
-(async()=>{if(!await requireStaff())return;await catalogs();await Promise.all([refreshEvents(),refreshBookings(),refreshAudit()]);})().catch(err=>{$("gate").textContent="読み込みに失敗しました: "+err.message;});
+
+async function refreshTestCatalog(){
+ const [eventResult, groupResult, memberResult] = await Promise.all([
+  supabase.from("events").select("id,status,starts_at,restaurant_courses(restaurants(name,is_active))").eq("status","draft"),
+  supabase.from("friend_groups").select("id,group_name,desired_size,representative_user_id"),
+  supabase.rpc("my_group_members")
+ ]);
+ if(eventResult.error||groupResult.error||memberResult.error)throw eventResult.error||groupResult.error||memberResult.error;
+ const {data:{user}}=await supabase.auth.getUser();
+ const counts=new Map((Array.isArray(memberResult.data)?memberResult.data:[]).map(s=>[s.group_id,Number(s.count)]));
+ const testEvents=(eventResult.data||[]).filter(e=>e.restaurant_courses?.restaurants?.is_active===false&&e.restaurant_courses?.restaurants?.name?.startsWith("[TEST]"));
+ const testGroups=(groupResult.data||[]).filter(g=>g.representative_user_id===user?.id&&counts.get(g.id)===Number(g.desired_size));
+ optList($("testEvents"),testEvents,e=>e.restaurant_courses.restaurants.name+" / "+dt(e.starts_at));
+ optList($("testGroups"),testGroups,g=>g.group_name+"（"+g.desired_size+" / "+g.desired_size+"人）");
+ if(!testEvents.length||!testGroups.length)msg("testBookingMsg","テスト用の下書きイベントと満員グループが必要です。");
+}
+async function refreshTestBookings(){
+ const root=$("testBookingList");root.textContent="テスト記録を読み込み中…";
+ const {data,error}=await supabase.from("test_booking_requests").select("id,event_id,group_id,status,created_at").order("created_at",{ascending:false}).limit(50);
+ if(error){root.textContent="テスト記録取得失敗: "+error.message;return;}
+ if(!data?.length){root.textContent="まだテスト申し込みはありません。";return;}
+ const rows=data.map(item=>{
+  const choice=document.createElement("select");
+  for(const [value,label] of [["requested","受付済み"],["reviewing","運営が確認中"],["declined","受付不可"]])choice.add(new Option(label,value));
+  choice.value=item.status;
+  const save=element("button","状態を更新");save.className="small-btn";save.type="button";
+  save.addEventListener("click",async()=>{
+    save.disabled=true;
+    try{
+      const {data:updated,error:saveError}=await supabase.from("test_booking_requests").update({status:choice.value}).eq("id",item.id).select("id");
+      if(saveError)throw saveError;
+      if(!updated?.length)throw Error("更新権限がありません");
+      msg("testBookingMsg","テスト状況を更新しました（実予約には影響しません）。");
+      await refreshTestBookings();
+    }catch(err){msg("testBookingMsg","テスト状況の更新失敗: "+err.message);save.disabled=false;}
+  });
+  return [item.id.slice(0,8),dt(item.created_at),choice,save];
+ });
+ root.replaceChildren(table(["テスト番号","申込日時","審査状態","操作"],rows));
+}
+$("testBookingForm").addEventListener("submit",async e=>{
+ e.preventDefault();const form=e.currentTarget;busy(form,true);msg("testBookingMsg","テスト申し込みを記録中…");
+ try{
+   const v=formValues(form);
+   const {data:{user},error:userError}=await supabase.auth.getUser();if(userError||!user)throw Error("ログインしてください");
+   const {error}=await supabase.from("test_booking_requests").insert({event_id:v.event_id,group_id:v.group_id,created_by:user.id,status:"requested"});
+   if(error)throw error;
+   msg("testBookingMsg","🧪 テスト申し込みを受付済みにしました。下の一覧から審査状態を変えて確認できます。通常の予約には影響しません。");
+   await refreshTestBookings();
+ }catch(err){msg("testBookingMsg","テスト申し込み失敗: "+(err.message||"不明なエラー"));}
+ finally{busy(form,false);}
+});
+
+$("reload").addEventListener("click",()=>Promise.all([refreshEvents(),refreshBookings(),refreshAudit(),refreshTestCatalog(),refreshTestBookings()]));
+(async()=>{if(!await requireStaff())return;await catalogs();await Promise.all([refreshEvents(),refreshBookings(),refreshAudit(),refreshTestCatalog(),refreshTestBookings()]);})().catch(err=>{$("gate").textContent="読み込みに失敗しました: "+err.message;});
