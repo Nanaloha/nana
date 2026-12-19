@@ -107,7 +107,15 @@ async function openRequest(card, event) {
       detail.textContent = "グループを作成し、友達が参加してから申し込んでください。";
       return;
     }
-    groups.forEach(group => select.add(new Option(group.group_name + "（" + group.desired_size + "人）", group.id)));
+    const { data: memberStats, error: statsError } = await supabase.rpc("my_group_members");
+    if (statsError) throw statsError;
+    const groupCounts = new Map((Array.isArray(memberStats) ? memberStats : []).map(item => [item.group_id, Number(item.count)]));
+    const fullGroups = groups.filter(group => groupCounts.get(group.id) === Number(group.desired_size));
+    if (!fullGroups.length) {
+      detail.textContent = "参加人数がそろったグループがまだありません。友達グループ画面で確認してください。";
+      return;
+    }
+    fullGroups.forEach(group => select.add(new Option(group.group_name + "（" + group.desired_size + " / " + group.desired_size + "人・満員）", group.id)));
     button.disabled = false;
   } catch (err) {
     detail.textContent = "グループを取得できませんでした。";
@@ -183,10 +191,14 @@ async function refreshBookings() {
     if (!data?.length) { root.textContent = "まだ参加申し込みはありません。"; return; }
     for (const item of data) {
       const row = text("article", "", "list-card");
-      row.append(text("strong", "参加リクエスト " + (item.status === "requested" ? "受付中" : item.status || "確認中")));
+      const statusLabels = {requested:"受付済み",reviewing:"運営が確認中",declined:"受付不可",canceled:"キャンセル"};
+      const label = statusLabels[item.status] || "状況確認中";
+      row.append(text("strong", "参加リクエスト： " + label));
       row.append(text("p", "申込日時：" + fmtDate(item.applied_at), "meta"));
       row.append(text("p", "申込番号：" + item.id, "meta"));
-      row.append(text("p", "※ 決済や開催は未確定です。運営からの案内をお待ちください。", "meta"));
+      row.append(text("p", item.status === "declined"
+        ? "このリクエストは受付できませんでした。予約・決済は行われていません。"
+        : "※ 受付・確認中の状態は予約確定ではありません。決済も行われていません。", "meta"));
       root.append(row);
     }
   } catch (err) {
