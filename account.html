@@ -12,8 +12,10 @@
 <form id="authForm" class="form-grid"><label class="field">メールアドレス<input type="email" id="email" autocomplete="email" required placeholder="example@email.com" maxlength="254"></label>
 <label class="field">パスワード<input type="password" id="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="8文字以上"></label>
 <div class="auth-actions"><button class="primary" type="submit" id="submitAuth">ログイン</button></div></form>
-<p class="subtle">メールでの新規登録には、確認メールが届く場合があります。予約・決済・本人確認はまだ利用できません。</p></section>
-<section class="auth-box hidden" id="signedIn"><span class="eyebrow">MY ACCOUNT</span><h1>マイページ 🌼</h1><p>ログインできました。プロフィール情報は本人のみ閲覧できます。</p>
+<button type="button" id="forgotPassword" class="text-btn" style="margin-top:15px">パスワードを忘れた方はこちら</button>
+<p class="subtle">メールでの新規登録には確認メールが届く場合があります。まだ実際の予約・決済・本人確認には対応していません。</p></section>
+<section class="auth-box hidden" id="recoveryPanel"><span class="eyebrow">PASSWORD RESET</span><h1>新しいパスワードを設定 🔑</h1><p>メールのパスワード再設定リンクから開いた場合のみ変更できます。</p><form id="resetForm" class="form-grid"><label class="field">新しいパスワード<input id="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="8文字以上"></label><button class="primary" id="resetPasswordSubmit" type="submit">パスワードを更新</button></form></section>
+<section class="auth-box hidden" id="signedIn"><span class="eyebrow">MY ACCOUNT</span><h1>マイページ 🌼</h1><p>ようこそ、mingleへ！まずはニックネームから始めよう。プロフィールは自分だけが編集できます。</p>
 <div id="accountData" class="account-data"><p>データを読み込み中...</p></div><section class="profile-editor"><h2>プロフィールを編集 ✨</h2><p>まずはニックネームだけ登録できます。本人確認書類や生年月日は入力しないでね。</p><form id="profileForm" class="form-grid"><label class="field">ニックネーム<input id="nickname" name="nickname" maxlength="24" placeholder="例：みんぐる" autocomplete="nickname" required></label><button type="submit" class="primary" id="saveProfile">プロフィールを保存</button></form><p id="profileMessage" role="status" aria-live="polite" class="subtle"></p></section><button class="pill" type="button" id="signOut">ログアウト</button></section>
 <p id="busy" role="status" aria-live="polite"></p><div id="authMessage" class="notice hidden" role="status" aria-live="polite"></div>
 <p class="note">※ 開発中のサービスです。個人情報や本人確認書類の登録は、正式な運用準備が完了するまで行わないでください。</p></div></main>
