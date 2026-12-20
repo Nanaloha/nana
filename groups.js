@@ -6,6 +6,7 @@ if (inviteFromUrl && inviteFromUrl.length <= 100) {
   document.querySelector('[data-page="groups"]')?.click();
 }
 let fetching = false;
+let pendingRefresh = false;
 function message(text) {
   const node = $("groupList");
   node.replaceChildren();
@@ -89,7 +90,7 @@ function entry(group, userId, stats) {
   return node;
 }
 async function refreshGroups() {
-  if (fetching) return;
+  if (fetching) { pendingRefresh = true; return; }
   fetching = true;
   try {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -118,7 +119,10 @@ async function refreshGroups() {
   } catch (error) {
     message("グループを読み込めませんでした。もう一度お試しください。");
     console.error("Group fetch failed:", error?.message);
-  } finally { fetching = false; }
+  } finally {
+    fetching = false;
+    if (pendingRefresh) { pendingRefresh = false; queueMicrotask(refreshGroups); }
+  }
 }
 $("groupForm").addEventListener("submit", async (e) => {
   e.preventDefault();
