@@ -11,6 +11,12 @@
 .metric strong{display:block;font-size:34px;margin-top:13px;color:#dc736b}
 .metric span{font-size:13px;color:#667273;font-weight:650}
 .info{background:#fff4ef;padding:18px;border-radius:14px;font-size:13px;line-height:1.8}
+.readiness-row{border-top:1px solid #eee6e1;padding:16px 0;display:grid;gap:9px}
+.readiness-row strong{font-size:14px}.readiness-row .meta{margin:0}
+.readiness-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.readiness-controls select{padding:10px;border-radius:10px;border:1px solid #e3dedb;max-width:260px}
+.readiness-controls button{white-space:nowrap}
+.readiness-note{width:100%;min-height:62px;resize:vertical;border:1px solid #e3dedb;padding:10px;border-radius:10px;font:inherit;font-size:13px}
 @media(max-width:650px){.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
@@ -22,7 +28,12 @@
 <p style="color:#758083">管理者だけが確認できる運営状況の集計ページです。</p>
 <div id="adminStatus" class="info" role="status" aria-live="polite">アクセス権限を確認しています…</div>
 <div id="adminMetrics" class="dashboard-grid hidden" aria-live="polite"></div>
-<div id="manageLink" class="panel hidden"><h3>イベントの運営管理</h3><p>飲食店・コース・イベントの登録と申し込み審査ができます。</p><a href="./manage.html" class="primary" style="display:inline-block;text-decoration:none">運営管理を開く</a></div><div class="panel"><h3>管理画面について</h3><p>このページは集計用です。イベント作成・募集管理は「運営管理」から行います。決済・本人確認承認はまだありません。</p><p>管理者権限はブラウザから設定できません。運営者が安全な方法で登録したアカウントにのみ付与されます。</p></div>
+<section id="launchReadinessSection" class="panel hidden" style="margin:24px 0" aria-labelledby="launchHeading">
+ <div class="heading"><div><h2 id="launchHeading">正式公開までのチェックリスト 🛡️</h2><small>運営専用・進捗管理です。「完了」は外部審査や法的適合性を保証するものではありません。</small></div><button type="button" id="reloadReadiness" class="small-btn">↻ 更新</button></div>
+ <div id="readinessSummary" class="meta" role="status">確認中…</div>
+ <div id="readinessList" class="readiness-list"></div>
+ <p class="meta">※ 本人確認書類や決済情報を、この画面のメモ欄に入力しないでください。</p>
+ </section><div id="manageLink" class="panel hidden"><h3>イベントの運営管理</h3><p>飲食店・コース・イベントの登録と申し込み審査ができます。</p><a href="./manage.html" class="primary" style="display:inline-block;text-decoration:none">運営管理を開く</a></div><div class="panel"><h3>管理画面について</h3><p>このページは集計用です。イベント作成・募集管理は「運営管理」から行います。決済・本人確認承認はまだありません。</p><p>管理者権限はブラウザから設定できません。運営者が安全な方法で登録したアカウントにのみ付与されます。</p></div>
 </div></main>
 <footer>© 2026 mingle.</footer>
 <script type="module" src="./admin.js"></script>
