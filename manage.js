@@ -69,6 +69,10 @@ async function refreshEvents(){
  save.addEventListener("click",async()=>{
   save.disabled=true;
   try{
+   if(select.value==="recruiting"){
+     const ok=window.confirm("このイベントを一般会員に公開します。実在する店舗との開催合意・料金・募集条件・キャンセル規約の確認が必要です。公開しますか？");
+     if(!ok){save.disabled=false;return;}
+   }
    const {error}=await supabase.from("events").update({status:select.value}).eq("id",event.id);
    if(error)throw error;await refreshEvents();
   }catch(err){alert("変更失敗: "+err.message);save.disabled=false;}
