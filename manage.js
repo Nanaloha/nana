@@ -103,6 +103,31 @@ async function refreshBookings(){
  });
  root.replaceChildren(table(["申込番号","グループ","申込日時","審査状態","変更"],rows));
 }
+async function refreshCancellationInquiries(){
+ const root=$("cancellationInquiries");root.textContent="相談を読み込み中…";
+ const {data,error}=await supabase.from("booking_cancellation_inquiries")
+  .select("id,booking_id,status,created_at").order("created_at",{ascending:false}).limit(100);
+ if(error){root.textContent="取得できません："+error.message;return;}
+ if(!data?.length){root.textContent="キャンセル相談はまだありません。";return;}
+ const rows=data.map(x=>{
+  const select=document.createElement("select");
+  for(const [value,label] of [["requested","受付済み"],["reviewing","確認中"],["resolved","対応済み"]])
+   select.add(new Option(label,value));
+  select.value=x.status;
+  const button=element("button","更新");button.className="small-btn";button.type="button";
+  button.addEventListener("click",async()=>{
+   button.disabled=true;
+   try{
+    const {error:saveError}=await supabase.from("booking_cancellation_inquiries")
+      .update({status:select.value}).eq("id",x.id);
+    if(saveError)throw saveError;
+    await refreshCancellationInquiries();
+   }catch(err){window.alert("更新できません："+err.message);button.disabled=false;}
+  });
+  return [x.booking_id.slice(0,8),dt(x.created_at),select,button];
+ });
+ root.replaceChildren(table(["申込番号","相談日時","対応状態","操作"],rows));
+}
 async function refreshAudit(){
  const root=$("auditList");root.textContent="履歴を取得しています…";
  const {data,error}=await supabase.from("admin_audit_log")
@@ -171,5 +196,5 @@ $("testBookingForm").addEventListener("submit",async e=>{
  finally{busy(form,false);}
 });
 
-$("reload").addEventListener("click",()=>Promise.all([refreshEvents(),refreshBookings(),refreshAudit(),refreshTestCatalog(),refreshTestBookings()]));
-(async()=>{if(!await requireStaff())return;await catalogs();await Promise.all([refreshEvents(),refreshBookings(),refreshAudit(),refreshTestCatalog(),refreshTestBookings()]);})().catch(err=>{$("gate").textContent="読み込みに失敗しました: "+err.message;});
+$("reload").addEventListener("click",()=>Promise.all([refreshEvents(),refreshBookings(),refreshAudit(),refreshTestCatalog(),refreshTestBookings(),refreshCancellationInquiries()]));
+(async()=>{if(!await requireStaff())return;await catalogs();await Promise.all([refreshEvents(),refreshBookings(),refreshAudit(),refreshTestCatalog(),refreshTestBookings(),refreshCancellationInquiries()]);})().catch(err=>{$("gate").textContent="読み込みに失敗しました: "+err.message;});
