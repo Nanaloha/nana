@@ -31,7 +31,8 @@ $("resetForm").addEventListener("submit",async e=>{
  try{
    const {error}=await supabase.auth.updateUser({password});
    if(error)throw error;
-   await supabase.auth.signOut();
+   const {error:signOutError}=await supabase.auth.signOut();
+   if(signOutError)throw signOutError;
    recovering=false;
    $("recoveryPanel").classList.add("hidden");
    $("signedOut").classList.remove("hidden");
@@ -74,5 +75,5 @@ supabase.auth.onAuthStateChange((event)=>{
  if(event==="PASSWORD_RECOVERY"){showRecovery();return;}
  setTimeout(()=>{refresh().catch(()=>notice("アカウントの取得に失敗しました。","error"))},0);
 });
-if(new URLSearchParams(location.hash.slice(1)).get("type")==="recovery")showRecovery();
+// パスワード再設定はSupabaseの検証済みPASSWORD_RECOVERYイベントでのみ開始します。
 refresh().catch(()=>notice("認証状態の取得に失敗しました。ページを更新してください。","error"));
