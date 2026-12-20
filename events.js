@@ -185,6 +185,14 @@ async function refreshBookings() {
       .order("applied_at", { ascending: false })
       .limit(50);
     if (error) throw error;
+    const bookingIds=(data||[]).map(b=>b.id);
+    let inquiryByBooking=new Map();
+    if(bookingIds.length){
+      const {data:inquiries,error:inquiryError}=await supabase.from("booking_cancellation_inquiries")
+        .select("booking_id,status").in("booking_id",bookingIds);
+      if(inquiryError) console.warn("Inquiry statuses could not be loaded",inquiryError.message);
+      else inquiryByBooking=new Map((inquiries||[]).map(x=>[x.booking_id,x.status]));
+    }
     const groupIds = [...new Set((data||[]).map(b=>b.group_id).filter(Boolean))];
     let groupNames = new Map();
     if (groupIds.length) {
@@ -208,6 +216,24 @@ async function refreshBookings() {
       row.append(text("p", item.status === "declined"
         ? "このリクエストは受付できませんでした。予約・決済は行われていません。"
         : "※ 受付・確認中の状態は予約確定ではありません。決済も行われていません。", "meta"));
+      const inquiry=inquiryByBooking.get(item.id);
+      if(inquiry){
+        const labels={requested:"受付済み",reviewing:"運営が確認中",resolved:"対応済み"};
+        row.append(text("p","キャンセル相談："+(labels[inquiry]||"確認中"),"meta"));
+      } else if(["requested","reviewing"].includes(item.status)){
+        const button=text("button","キャンセルについて相談する","small-btn");
+        button.type="button";
+        const hint=text("p","※ この操作だけでは申し込みは取り消されず、返金もされません。運営からの案内をお待ちください。","meta");
+        button.addEventListener("click",async()=>{
+          if(!window.confirm("キャンセル相談を運営に送信します。自動キャンセルや返金は発生しません。送信しますか？"))return;
+          button.disabled=true;
+          const {error}=await supabase.from("booking_cancellation_inquiries")
+            .insert({booking_id:item.id,requester_user_id:user.id,status:"requested"});
+          if(error){hint.textContent="相談を送信できませんでした："+error.message;button.disabled=false;return;}
+          await refreshBookings();
+        });
+        row.append(button,hint);
+      }
       root.append(row);
     }
   } catch (err) {
