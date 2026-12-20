@@ -3,7 +3,9 @@ const status=document.getElementById("adminStatus");
 const root=document.getElementById("adminMetrics");
 const labels=[
   ["users","登録ユーザー"],["groups","友達グループ"],["events","登録イベント"],
-  ["recruiting_events","募集中イベント"],["booking_requests","未処理の参加リクエスト"],["bookings_total","累計申し込み"]
+  ["recruiting_events","募集中イベント"],["booking_requests","未処理の参加リクエスト"],["bookings_total","累計申し込み"],
+  ["booking_reviewing","審査中の申し込み"],["booking_declined","受付不可"],
+  ["cancel_inquiries_open","キャンセル相談（未対応）"],["profiles_with_nickname","ニックネーム登録済み"],["test_bookings","テスト申し込み"]
 ];
 async function loadDashboard(){
   const {data:{user},error:userError}=await supabase.auth.getUser();
