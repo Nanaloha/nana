@@ -69,6 +69,12 @@ function entry(group, userId, stats) {
     hint.textContent = "参加人数を取得できませんでした。画面を更新してね。";
     node.append(hint);
   }
+  if (stats && Number(stats.count)>=Number(group.desired_size)) {
+    const note=document.createElement("p");
+    note.className="meta";
+    note.textContent="メンバーがそろったよ！募集イベントが公開されたら、代表者が参加リクエストを送れます。";
+    node.append(note);
+  }
   if (group.invite_code) {
     const button = document.createElement("button");
     button.type = "button";
