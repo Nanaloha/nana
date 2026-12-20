@@ -180,11 +180,19 @@ async function refreshBookings() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { report("申し込み履歴を見るにはログインが必要です。"); return; }
     const { data, error } = await supabase.from("bookings")
-      .select("id,event_id,status,applied_at")
+      .select("id,event_id,group_id,status,applied_at")
       .eq("user_id", user.id)
       .order("applied_at", { ascending: false })
       .limit(50);
     if (error) throw error;
+    const groupIds = [...new Set((data||[]).map(b=>b.group_id).filter(Boolean))];
+    let groupNames = new Map();
+    if (groupIds.length) {
+      const {data:visibleGroups,error:groupsError}=await supabase.from("friend_groups")
+        .select("id,group_name").in("id",groupIds);
+      if (groupsError) console.warn("Booking group names not available:",groupsError.message);
+      else groupNames=new Map((visibleGroups||[]).map(g=>[g.id,g.group_name]));
+    }
     const root = $("bookingList");
     root.replaceChildren();
     root.className = data?.length ? "" : "empty";
@@ -194,6 +202,7 @@ async function refreshBookings() {
       const statusLabels = {requested:"受付済み",reviewing:"運営が確認中",declined:"受付不可",canceled:"キャンセル"};
       const label = statusLabels[item.status] || "状況確認中";
       row.append(text("strong", "参加リクエスト： " + label));
+      if (item.group_id) row.append(text("p", "グループ：" + (groupNames.get(item.group_id) || "参加グループ"), "meta"));
       row.append(text("p", "申込日時：" + fmtDate(item.applied_at), "meta"));
       row.append(text("p", "申込番号：" + item.id, "meta"));
       row.append(text("p", item.status === "declined"
@@ -236,6 +245,7 @@ async function refreshTestStatus() {
   console.error("Test booking status read failed:",err?.message);
  }
 }
+$("refreshBookings")?.addEventListener("click",refreshBookings);
 $("refreshTestStatus")?.addEventListener("click",refreshTestStatus);
 window.addEventListener("mingle:bookings",refreshTestStatus);
 supabase.auth.onAuthStateChange(()=>setTimeout(refreshTestStatus,0));
