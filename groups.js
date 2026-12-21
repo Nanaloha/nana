@@ -63,6 +63,10 @@ function entry(group, userId, stats) {
       members.append(item);
     }
     node.append(status, memberTitle, members);
+    const privacy=document.createElement("p");
+    privacy.className="meta";
+    privacy.textContent="メンバーの個人情報・自己紹介は共有されません。";
+    node.append(privacy);
   } else {
     const hint = document.createElement("p");
     hint.className = "meta";
