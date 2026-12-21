@@ -62,10 +62,10 @@ if(checklist){
    const p=document.createElement("p");p.className="meta";p.textContent=(line[1]?"✅ ":"○ ")+line[0];checklist.append(p);
  }
 }
-const {data:profile,error:profileError}=await supabase.from("profiles").select("nickname,display_age,member_status,verification_status,created_at").eq("user_id",user.id).maybeSingle();
+const {data:profile,error:profileError}=await supabase.from("profiles").select("nickname,bio,interests,display_age,member_status,verification_status,created_at").eq("user_id",user.id).maybeSingle();
 if(profileError){addDatum(root,"プロフィール","取得できませんでした。管理者へお問い合わせください。");return}if(!profile){addDatum(root,"プロフィール","準備中");return}
 if(checklist){const items=checklist.querySelectorAll("p");if(items[1])items[1].textContent=(profile.nickname?"✅ ":"○ ")+"✓ ニックネーム登録";}
-addDatum(root,"ニックネーム",profile.nickname||"未設定");$("nickname").value=profile.nickname||"";addDatum(root,"表示年齢",profile.display_age!=null?String(profile.display_age)+"歳（確認済みではありません）":null);addDatum(root,"会員ステータス",profile.member_status||"未設定");addDatum(root,"本人確認",profile.verification_status||"未開始")}
+addDatum(root,"ニックネーム",profile.nickname||"未設定");$("nickname").value=profile.nickname||"";$("interests").value=profile.interests||"";$("bio").value=profile.bio||"";addDatum(root,"表示年齢",profile.display_age!=null?String(profile.display_age)+"歳（確認済みではありません）":null);addDatum(root,"会員ステータス",profile.member_status||"未設定");addDatum(root,"本人確認",profile.verification_status||"未開始")}
 $("profileForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const value=$("nickname").value.trim();
@@ -76,8 +76,12 @@ $("profileForm").addEventListener("submit",async e=>{
  try{
    const {data:{user},error:authError}=await supabase.auth.getUser();
    if(authError||!user)throw Error("ログインしてください。");
+   const interests=$("interests").value.trim();
+   const bio=$("bio").value.trim();
+   if(interests.length>100||bio.length>160)throw Error("自己紹介や趣味の文字数を確認してください。");
    const {data,error}=await supabase.from("profiles")
-      .update({nickname:value}).eq("user_id",user.id).select("nickname").single();
+      .update({nickname:value,interests,bio}).eq("user_id",user.id)
+      .select("nickname,bio,interests").single();
    if(error)throw error;
    status.textContent="ニックネームを保存したよ！";
    $("nickname").value=data.nickname;
