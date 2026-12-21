@@ -178,7 +178,7 @@ async function refreshEvents() {
 async function refreshBookings() {
   try {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { report("申し込み履歴を見るにはログインが必要です。"); return; }
+    if (!user) { report("申し込み履歴を見るにはログインが必要です。"); if($("memberNotices"))$("memberNotices").textContent="ログインするとお知らせを確認できます。"; return; }
     const { data, error } = await supabase.from("bookings")
       .select("id,event_id,group_id,status,applied_at")
       .eq("user_id", user.id)
@@ -200,6 +200,24 @@ async function refreshBookings() {
         .select("id,group_name").in("id",groupIds);
       if (groupsError) console.warn("Booking group names not available:",groupsError.message);
       else groupNames=new Map((visibleGroups||[]).map(g=>[g.id,g.group_name]));
+    }
+    const notices=$("memberNotices");
+    if(notices){
+      notices.replaceChildren();
+      const updates=[];
+      for(const item of (data||[])){
+        const label={requested:"参加申し込みを受け付けました（未確定）",reviewing:"参加申し込みを運営が確認しています",declined:"参加申し込みは受付不可となりました",canceled:"参加申し込みはキャンセル扱いです"}[item.status];
+        if(label)updates.push({when:item.applied_at,detail:label});
+        const inquiry=inquiryByBooking.get(item.id);
+        if(inquiry)updates.push({when:item.applied_at,detail:"キャンセル相談："+({requested:"受付済み",reviewing:"運営が確認中",resolved:"対応済み"}[inquiry]||"状況確認中")});
+      }
+      if(!updates.length){notices.textContent="新しいお知らせはありません。";}else{
+        for(const x of updates.slice(0,8)){
+          const row=text("div", "", "notice-feed-item");
+          row.append(text("strong",x.detail),text("small","申込日時："+fmtDate(x.when)));
+          notices.append(row);
+        }
+      }
     }
     const root = $("bookingList");
     root.replaceChildren();
@@ -237,7 +255,7 @@ async function refreshBookings() {
       root.append(row);
     }
   } catch (err) {
-    report("申し込み情報を取得できませんでした。");
+    report("申し込み情報を取得できませんでした。"); if($("memberNotices"))$("memberNotices").textContent="お知らせを取得できませんでした。";
     console.error("Booking read failed:", err?.message);
   }
 }
